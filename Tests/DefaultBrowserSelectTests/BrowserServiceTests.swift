@@ -1,0 +1,108 @@
+import XCTest
+@testable import DefaultBrowserSelect
+
+@MainActor
+final class BrowserServiceTests: XCTestCase {
+    func testServiceDiscovery() {
+        let service = BrowserService()
+        service.refresh()
+
+        XCTAssertFalse(service.installedBrowsers.isEmpty, "Installed browsers list should not be empty on macOS")
+        let hasSafari = service.installedBrowsers.contains { $0.bundleID == "com.apple.Safari" }
+        XCTAssertTrue(hasSafari, "Safari should be detected in installed browsers")
+    }
+
+    func testInstalledBrowsersAreSorted() {
+        let service = BrowserService()
+        service.refresh()
+
+        let names = service.installedBrowsers.map { $0.name }
+        let sortedNames = names.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        XCTAssertEqual(names, sortedNames, "Installed browsers should be sorted alphabetically")
+    }
+
+    func testNoHandlersProducesEmptyState() {
+        let workspace = FakeBrowserWorkspace(appURLs: [], defaultURL: nil)
+        let service = BrowserService(workspace: workspace)
+
+        XCTAssertTrue(service.installedBrowsers.isEmpty)
+        XCTAssertNil(service.currentDefault)
+    }
+
+    func testUserCancellationPreservesCurrentDefault() async {
+        let safariURL = URL(fileURLWithPath: "/Applications/Safari.app")
+        let workspace = FakeBrowserWorkspace(appURLs: [safariURL], defaultURL: safariURL)
+        workspace.error = NSError(domain: NSCocoaErrorDomain, code: 4)
+        let service = BrowserService(workspace: workspace)
+        guard let browser = service.currentDefault else {
+            XCTFail("Safari should be the initial default")
+            return
+        }
+
+        await service.setDefault(browser: browser)
+
+        XCTAssertEqual(service.currentDefault, browser)
+        XCTAssertNil(service.lastError)
+        XCTAssertFalse(service.isUpdating)
+    }
+
+    func testRepeatedSetDefaultIsIgnoredWhileUpdating() async {
+        let safariURL = URL(fileURLWithPath: "/Applications/Safari.app")
+        let workspace = FakeBrowserWorkspace(appURLs: [safariURL], defaultURL: safariURL)
+        workspace.delayFirstSet = true
+        let service = BrowserService(workspace: workspace)
+        guard let browser = service.currentDefault else {
+            XCTFail("Safari should be available")
+            return
+        }
+
+        let firstUpdate = Task {
+            await service.setDefault(browser: browser)
+        }
+        for _ in 0..<100 {
+            if workspace.setCallCount > 0 { break }
+            await Task.yield()
+        }
+
+        XCTAssertTrue(service.isUpdating)
+        await service.setDefault(browser: browser)
+        XCTAssertEqual(workspace.setCallCount, 1)
+
+        await firstUpdate.value
+        XCTAssertFalse(service.isUpdating)
+        XCTAssertEqual(workspace.setCallCount, 2)
+    }
+}
+
+@MainActor
+private final class FakeBrowserWorkspace: BrowserWorkspace {
+    let appURLs: [URL]
+    var defaultURL: URL?
+    var error: Error?
+    var delayFirstSet = false
+    private(set) var setCallCount = 0
+
+    init(appURLs: [URL], defaultURL: URL?) {
+        self.appURLs = appURLs
+        self.defaultURL = defaultURL
+    }
+
+    func urlsForApplications(toOpen url: URL) -> [URL] {
+        appURLs
+    }
+
+    func urlForApplication(toOpen url: URL) -> URL? {
+        defaultURL
+    }
+
+    func setDefaultApplication(at url: URL, toOpenURLsWithScheme scheme: String) async throws {
+        setCallCount += 1
+        if delayFirstSet && setCallCount == 1 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        if let error {
+            throw error
+        }
+        defaultURL = url
+    }
+}
