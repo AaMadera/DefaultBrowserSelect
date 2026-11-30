@@ -4,6 +4,19 @@ import ServiceManagement
 import SwiftUI
 
 @MainActor
+enum ApplicationBootstrap {
+    private(set) static var retainedDelegate: AppDelegate?
+
+    static func configure() {
+        let application = NSApplication.shared
+        let delegate = AppDelegate()
+        retainedDelegate = delegate
+        application.delegate = delegate
+        application.setActivationPolicy(.accessory)
+    }
+}
+
+@MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
