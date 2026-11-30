@@ -81,12 +81,13 @@ public final class BrowserService: ObservableObject {
             )
             refreshCurrentDefault()
         } catch let error as NSError {
-            if error.domain == NSCocoaErrorDomain && error.code == 4 {
-                return
+            if error.domain != NSCocoaErrorDomain || error.code != 4 {
+                lastError = "Could not set \(browser.name) as default: \(error.localizedDescription)"
             }
-            lastError = "Could not set \(browser.name) as default: \(error.localizedDescription)"
         } catch {
             lastError = "Could not set \(browser.name) as default: \(error.localizedDescription)"
         }
+
+        refreshCurrentDefault()
     }
 }

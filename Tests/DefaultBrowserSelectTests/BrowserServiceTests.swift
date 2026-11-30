@@ -46,6 +46,28 @@ final class BrowserServiceTests: XCTestCase {
         XCTAssertFalse(service.isUpdating)
     }
 
+    func testCancellationAfterHTTPSChangeRefreshesCurrentDefault() async throws {
+        let (root, targetURL) = try makeAppBundle(
+            name: "Target Browser.app",
+            infoDictionary: ["CFBundleIdentifier": "test.target-browser"]
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let safariURL = URL(fileURLWithPath: "/Applications/Safari.app")
+        let workspace = FakeBrowserWorkspace(appURLs: [safariURL, targetURL], defaultURL: safariURL)
+        workspace.errorsByScheme["http"] = NSError(domain: NSCocoaErrorDomain, code: 4)
+        let service = BrowserService(workspace: workspace)
+        guard let targetBrowser = service.installedBrowsers.first(where: { $0.appURL == targetURL }) else {
+            XCTFail("Target browser should be discovered")
+            return
+        }
+
+        await service.setDefault(browser: targetBrowser)
+
+        XCTAssertEqual(service.currentDefault, targetBrowser)
+        XCTAssertNil(service.lastError)
+    }
+
     func testRepeatedSetDefaultIsIgnoredWhileUpdating() async {
         let safariURL = URL(fileURLWithPath: "/Applications/Safari.app")
         let workspace = FakeBrowserWorkspace(appURLs: [safariURL], defaultURL: safariURL)
@@ -79,6 +101,7 @@ private final class FakeBrowserWorkspace: BrowserWorkspace {
     let appURLs: [URL]
     var defaultURL: URL?
     var error: Error?
+    var errorsByScheme: [String: Error] = [:]
     var delayFirstSet = false
     private(set) var setCallCount = 0
 
@@ -100,9 +123,32 @@ private final class FakeBrowserWorkspace: BrowserWorkspace {
         if delayFirstSet && setCallCount == 1 {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
+        if let error = errorsByScheme[scheme] {
+            throw error
+        }
         if let error {
             throw error
         }
         defaultURL = url
     }
+}
+
+private func makeAppBundle(
+    name: String,
+    infoDictionary: [String: Any]
+) throws -> (root: URL, appURL: URL) {
+    let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let appURL = root.appendingPathComponent(name, isDirectory: true)
+    let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
+    try FileManager.default.createDirectory(at: contentsURL, withIntermediateDirectories: true)
+
+    let infoURL = contentsURL.appendingPathComponent("Info.plist")
+    let plist = try PropertyListSerialization.data(
+        fromPropertyList: infoDictionary,
+        format: .xml,
+        options: 0
+    )
+    try plist.write(to: infoURL)
+    return (root, appURL)
 }
