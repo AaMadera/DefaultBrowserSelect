@@ -46,6 +46,10 @@ final class AppBundleTests: XCTestCase {
         )
         XCTAssertEqual(info["CFBundlePackageType"] as? String, "APPL")
         XCTAssertEqual(info["CFBundleExecutable"] as? String, "DefaultBrowserSelect")
+        XCTAssertEqual(
+            info["CFBundleIdentifier"] as? String,
+            "com.defaultbrowserselect.DefaultBrowserSelect"
+        )
         XCTAssertEqual(info["LSUIElement"] as? Bool, true)
         XCTAssertTrue(
             FileManager.default.isExecutableFile(
