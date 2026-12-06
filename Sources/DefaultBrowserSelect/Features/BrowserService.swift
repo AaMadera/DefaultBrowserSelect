@@ -47,8 +47,10 @@ public final class BrowserService: ObservableObject {
     public func refresh() {
         guard let probeURL = URL(string: "https://example.com") else { return }
 
+        var seenBundleIDs = Set<String>()
         installedBrowsers = workspace.urlsForApplications(toOpen: probeURL)
             .compactMap { Browser(appURL: $0) }
+            .filter { seenBundleIDs.insert($0.id).inserted }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
         refreshCurrentDefault()
@@ -57,8 +59,11 @@ public final class BrowserService: ObservableObject {
     private func refreshCurrentDefault() {
         guard let probeURL = URL(string: "https://example.com") else { return }
 
-        if let defaultAppURL = workspace.urlForApplication(toOpen: probeURL) {
-            currentDefault = installedBrowsers.first { $0.appURL == defaultAppURL }
+        if
+            let defaultAppURL = workspace.urlForApplication(toOpen: probeURL),
+            let bundleID = Bundle(url: defaultAppURL)?.bundleIdentifier
+        {
+            currentDefault = installedBrowsers.first { $0.bundleID == bundleID }
         } else {
             currentDefault = nil
         }

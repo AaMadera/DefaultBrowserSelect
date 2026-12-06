@@ -29,6 +29,31 @@ final class BrowserServiceTests: XCTestCase {
         XCTAssertNil(service.currentDefault)
     }
 
+    func testDuplicateBundleIdentifiersProduceOneBrowserAndResolveDefault() throws {
+        let bundleID = "test.brave"
+        let (installedRoot, installedURL) = try makeAppBundle(
+            name: "Brave Browser.app",
+            infoDictionary: ["CFBundleIdentifier": bundleID]
+        )
+        let (cachedRoot, cachedURL) = try makeAppBundle(
+            name: "Brave Browser Update.app",
+            infoDictionary: ["CFBundleIdentifier": bundleID]
+        )
+        defer {
+            try? FileManager.default.removeItem(at: installedRoot)
+            try? FileManager.default.removeItem(at: cachedRoot)
+        }
+
+        let workspace = FakeBrowserWorkspace(
+            appURLs: [installedURL, cachedURL],
+            defaultURL: cachedURL
+        )
+        let service = BrowserService(workspace: workspace)
+
+        XCTAssertEqual(service.installedBrowsers.map(\.bundleID), [bundleID])
+        XCTAssertEqual(service.currentDefault?.bundleID, bundleID)
+    }
+
     func testUserCancellationPreservesCurrentDefault() async {
         let safariURL = URL(fileURLWithPath: "/Applications/Safari.app")
         let workspace = FakeBrowserWorkspace(appURLs: [safariURL], defaultURL: safariURL)

@@ -8,8 +8,6 @@
 
 **Tech Stack:** Swift 5.9+, AppKit, SwiftUI, Swift Package Manager (`Package.swift`).
 
-**Spec:** `specs/01_ideation.md`
-
 ## Global Constraints
 
 - **Minimum macOS Deployment Target:** macOS 13.0 (Ventura)
@@ -31,17 +29,20 @@
 ### Task 1: Project Scaffolding & Package Manifest
 
 **Files:**
+
 - Create: `Package.swift`
 - Create: `Sources/DefaultBrowserSelect/Dummy.swift`
 - Create: `Tests/DefaultBrowserSelectTests/ScaffoldingTests.swift`
 
 **Interfaces:**
+
 - Consumes: None
 - Produces: Package structure supporting `swift build` and `swift test` targeting macOS 13.0+
 
 - [ ] **Step 1: Write the failing test**
 
 Create `Tests/DefaultBrowserSelectTests/ScaffoldingTests.swift`:
+
 ```swift
 import XCTest
 
@@ -60,6 +61,7 @@ Expected: FAIL because `Package.swift` does not exist yet.
 - [ ] **Step 3: Create `Package.swift` and initial directory structure**
 
 Create `Package.swift`:
+
 ```swift
 // swift-tools-version: 5.9
 import PackageDescription
@@ -86,7 +88,9 @@ let package = Package(
     ]
 )
 ```
+
 Create dummy source file `Sources/DefaultBrowserSelect/Dummy.swift`:
+
 ```swift
 // Temporary placeholder for initial package target
 ```
@@ -108,10 +112,12 @@ git commit -m "chore: scaffold Swift package targeting macOS 13"
 ### Task 2: Browser Model (`Browser.swift`)
 
 **Files:**
+
 - Create: `Sources/DefaultBrowserSelect/Models/Browser.swift`
 - Create: `Tests/DefaultBrowserSelectTests/BrowserModelTests.swift`
 
 **Interfaces:**
+
 - Consumes: `AppKit`, `Foundation`
 - Produces: `struct Browser: Identifiable, Hashable`
   - `var id: String { bundleID }`
@@ -124,6 +130,7 @@ git commit -m "chore: scaffold Swift package targeting macOS 13"
 - [ ] **Step 1: Write the failing test**
 
 Create `Tests/DefaultBrowserSelectTests/BrowserModelTests.swift`:
+
 ```swift
 import XCTest
 @testable import DefaultBrowserSelect
@@ -215,10 +222,12 @@ git commit -m "feat: implement Browser value model with tests"
 ### Task 3: Browser Service (`BrowserService.swift`)
 
 **Files:**
+
 - Create: `Sources/DefaultBrowserSelect/Features/BrowserService.swift`
 - Create: `Tests/DefaultBrowserSelectTests/BrowserServiceTests.swift`
 
 **Interfaces:**
+
 - Consumes: `Browser` model, `NSWorkspace` APIs
 - Produces: `@MainActor final class BrowserService: ObservableObject`
   - `@Published private(set) var installedBrowsers: [Browser]`
@@ -231,6 +240,7 @@ git commit -m "feat: implement Browser value model with tests"
 - [ ] **Step 1: Write the failing test**
 
 Create `Tests/DefaultBrowserSelectTests/BrowserServiceTests.swift`:
+
 ```swift
 import XCTest
 @testable import DefaultBrowserSelect
@@ -350,16 +360,19 @@ git commit -m "feat: implement BrowserService with discovery and default setter"
 ### Task 4: SwiftUI Browser Selector View (`BrowserSelectorView.swift`)
 
 **Files:**
+
 - Create: `Sources/DefaultBrowserSelect/Features/BrowserSelectorView.swift`
 - Create: `Tests/DefaultBrowserSelectTests/BrowserSelectorViewTests.swift`
 
 **Interfaces:**
+
 - Consumes: `BrowserService`, `Browser`
 - Produces: `struct BrowserSelectorView: View`, `struct BrowserRowView: View`
 
 - [ ] **Step 1: Write the failing test**
 
 Create `Tests/DefaultBrowserSelectTests/BrowserSelectorViewTests.swift`:
+
 ```swift
 import XCTest
 import SwiftUI
@@ -549,10 +562,12 @@ git commit -m "feat: implement BrowserSelectorView and BrowserRowView SwiftUI co
 ### Task 5: AppKit Delegate & Menu Bar Integration (`AppDelegate.swift`)
 
 **Files:**
+
 - Create: `Sources/DefaultBrowserSelect/App/AppDelegate.swift`
 - Modify: `Tests/DefaultBrowserSelectTests/ScaffoldingTests.swift`
 
 **Interfaces:**
+
 - Consumes: `AppKit`, `BrowserService`, `BrowserSelectorView`
 - Produces: `final class AppDelegate: NSObject, NSApplicationDelegate`
   - Status item management (`NSStatusItem`)
@@ -562,6 +577,7 @@ git commit -m "feat: implement BrowserSelectorView and BrowserRowView SwiftUI co
 - [ ] **Step 1: Write failing test**
 
 Add to `Tests/DefaultBrowserSelectTests/ScaffoldingTests.swift`:
+
 ```swift
 @MainActor
 func testAppDelegateInitialization() {
@@ -729,10 +745,12 @@ git commit -m "feat: implement AppDelegate status item and popover manager"
 ### Task 6: Main Entry Point & App Bundling (`main.swift`)
 
 **Files:**
+
 - Create: `Sources/DefaultBrowserSelect/main.swift`
 - Remove: `Sources/DefaultBrowserSelect/Dummy.swift`
 
 **Interfaces:**
+
 - Consumes: `AppDelegate`, `NSApplication`
 - Produces: Executable entry point launching `NSApplication` as a UIElement menu bar app
 
@@ -744,6 +762,7 @@ Verify `Dummy.swift` can be removed safely.
 - [ ] **Step 2: Create `main.swift` entry point**
 
 Create `Sources/DefaultBrowserSelect/main.swift`:
+
 ```swift
 import AppKit
 
